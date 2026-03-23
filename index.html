@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Job Hunt Command Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="bg-slate-950 text-slate-100 min-h-screen">
+    <div class="dashboard-bg"></div>
+
+    <main class="relative z-10 mx-auto max-w-[1400px] px-4 py-8 md:px-8">
+      <header class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p class="text-xs uppercase tracking-[0.3em] text-cyan-300/80">Career Ops</p>
+          <h1 class="text-3xl font-semibold text-white md:text-4xl">Job Hunt Dashboard</h1>
+          <p class="mt-2 text-sm text-slate-300">Track referrals, outreach, and applications in one place.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="openModalBtn" class="btn-primary">+ Add Company</button>
+          <button id="refreshBtn" class="btn-secondary">Refresh</button>
+        </div>
+      </header>
+
+      <section class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <article class="metric-card">
+          <p class="metric-label">Total Companies</p>
+          <p id="metricTotal" class="metric-value">0</p>
+        </article>
+        <article class="metric-card">
+          <p class="metric-label">Messaged</p>
+          <p id="metricMessaged" class="metric-value">0</p>
+        </article>
+        <article class="metric-card">
+          <p class="metric-label">Replied/Referral</p>
+          <p id="metricResponse" class="metric-value">0</p>
+        </article>
+        <article class="metric-card">
+          <p class="metric-label">Applied</p>
+          <p id="metricApplied" class="metric-value">0</p>
+        </article>
+      </section>
+
+      <section class="panel mb-6 p-4">
+        <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
+          <input id="searchInput" type="text" placeholder="Search company/contact..." class="input-field lg:col-span-2" />
+          <select id="messagedFilter" class="input-field">
+            <option value="all">Messaged: All</option>
+            <option value="yes">Messaged: Yes</option>
+            <option value="no">Messaged: No</option>
+          </select>
+          <select id="responseFilter" class="input-field">
+            <option value="all">Response: All</option>
+            <option value="no_response">No Response</option>
+            <option value="replied_no_referral">Replied, No Referral</option>
+            <option value="replied_with_referral">Replied, With Referral</option>
+          </select>
+          <select id="appliedFilter" class="input-field">
+            <option value="all">Applied: All</option>
+            <option value="yes">Applied: Yes</option>
+            <option value="no">Applied: No</option>
+          </select>
+        </div>
+        <p id="statusText" class="mt-3 text-xs text-cyan-200/80"></p>
+      </section>
+
+      <section class="panel overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="jobs-table w-full min-w-[1120px] text-left text-sm">
+            <thead>
+              <tr class="table-head-row">
+                <th>Company</th>
+                <th>
+                  <button id="addedAtSortBtn" class="sort-btn" type="button">
+                    Added At <span id="addedAtSortArrow">↑</span>
+                  </button>
+                </th>
+                <th>
+                  <button id="fitStatusSortBtn" class="sort-btn" type="button">
+                    Fit Status <span id="fitStatusSortArrow">↑</span>
+                  </button>
+                </th>
+                <th>Package Range</th>
+                <th>Referral Contact</th>
+                <th>Messaged?</th>
+                <th>Messaged Date</th>
+                <th>Response + Referral</th>
+                <th>Applied?</th>
+                <th>Applied Date</th>
+                <th class="sticky-action-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div id="paginationBar" class="pagination-bar">
+          <button id="prevPageBtn" type="button" class="btn-secondary pagination-btn">Prev</button>
+          <p id="pageInfo" class="pagination-info">Page 1 of 1</p>
+          <button id="nextPageBtn" type="button" class="btn-secondary pagination-btn">Next</button>
+        </div>
+      </section>
+    </main>
+
+    <div id="entryModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="mb-4 flex items-start justify-between">
+          <div>
+            <p class="text-xs uppercase tracking-[0.25em] text-cyan-300/80">Entry Form</p>
+            <h2 id="modalTitle" class="text-xl font-semibold text-white">Add Entry</h2>
+          </div>
+          <button id="closeModalBtn" class="text-slate-400 hover:text-white" aria-label="Close modal">x</button>
+        </div>
+
+        <form id="entryForm" class="space-y-3">
+          <input id="entryId" type="hidden" />
+          <div class="grid gap-3 md:grid-cols-2">
+            <div>
+              <label class="label-text" for="company">Company *</label>
+              <input id="company" class="input-field" required />
+            </div>
+            <div>
+              <label class="label-text" for="fitStatus">Fit Status</label>
+              <select id="fitStatus" class="input-field">
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="strong">Strong</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid gap-3 md:grid-cols-2">
+            <div>
+              <label class="label-text" for="packageRange">Package Range</label>
+              <input id="packageRange" class="input-field" placeholder="e.g. 18-25 LPA" />
+            </div>
+          </div>
+
+          <div>
+            <label class="label-text" for="referralContact">Referral Contact</label>
+            <input id="referralContact" class="input-field" placeholder="linkedin+name or name+email" />
+          </div>
+
+          <div class="grid gap-3 md:grid-cols-2">
+            <div>
+              <label class="label-text" for="messaged">Messaged?</label>
+              <select id="messaged" class="input-field">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+            <div>
+              <label class="label-text" for="messagedDate">Messaged Date</label>
+              <input id="messagedDate" type="date" class="input-field" />
+            </div>
+          </div>
+
+          <div>
+            <label class="label-text" for="responseReferralStatus">Response + Referral</label>
+            <select id="responseReferralStatus" class="input-field">
+              <option value="no_response">No Response</option>
+              <option value="replied_no_referral">Replied, No Referral</option>
+              <option value="replied_with_referral">Replied, With Referral</option>
+            </select>
+          </div>
+
+          <div class="grid gap-3 md:grid-cols-2">
+            <div>
+              <label class="label-text" for="applied">Applied?</label>
+              <select id="applied" class="input-field">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+            <div>
+              <label class="label-text" for="appliedDate">Applied Date</label>
+              <input id="appliedDate" type="date" class="input-field" />
+            </div>
+          </div>
+
+          <div class="modal-actions mt-5 flex items-center justify-end gap-2">
+            <button type="button" id="cancelBtn" class="btn-secondary">Cancel</button>
+            <button id="saveBtn" type="submit" class="btn-primary">Save Entry</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="./db.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
